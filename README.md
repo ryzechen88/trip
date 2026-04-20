@@ -2,7 +2,7 @@
 <h2 align="center">TRIP</h2>
 
 <p align="center">
-  Custom fork with Google Maps, Telegram bot capture, and AI-assisted place creation.
+  A custom travel map fork built on top of TRIP, focused on Google Maps, Telegram capture, and AI-assisted place logging.
 </p>
 
 <div align="center">
@@ -33,7 +33,8 @@
 
 TRIP (*Tourism and Recreational Interest Points*) is a self-hostable **minimalist Map tracker** and **Trip planner** to visualize your points of interest (POI) and organize your next adventure details.
 
-This repository is a custom fork of [itskovacs/trip](https://github.com/itskovacs/trip).
+This repository is a **custom fork based on [itskovacs/trip](https://github.com/itskovacs/trip)**.
+It keeps the core idea of TRIP, but extends it with a different map stack, a different place-entry flow, and a Telegram + AI workflow for faster place capture.
 
 **Core Features:**
 - Map and manage POIs on interactive maps
@@ -53,14 +54,36 @@ See the [📸 demo](#demo) to explore TRIP in action.
 
 This project is based on [TRIP](https://github.com/itskovacs/trip), originally created by Kovacs and licensed under the MIT License.
 
-Custom changes in this fork include:
+This fork is not a minimal cosmetic edit. It adds a different workflow and several functional changes on top of the original project.
 
-- Google Maps integration replacing the previous Leaflet map implementation
-- Preview map mode with muted map styling and highlighted saved places
-- Simplified place creation fields focused on visit date/time and activities
-- Telegram bot binding and message webhook handling
-- AI provider configuration and connection testing
-- Telegram-to-AI-to-place creation workflow
+### What Was Changed In This Fork
+
+- Replaced the previous Leaflet-based map flow with **Google Maps** integration.
+- Added a **preview map mode** with muted background styling and stronger contrast on saved places.
+- Simplified the **place creation UI** by removing unused fields and focusing on:
+  `visit_start_date`, `visit_end_date`, `visit_start_time`, `visit_end_time`, and `activities`.
+- Updated map markers and place presentation for a cleaner custom workflow.
+- Added a new **Integrations / Communications** settings area.
+- Added **Telegram bot binding** through a generated bind code and webhook flow.
+- Added **Telegram connection testing** in the UI.
+- Added **AI provider configuration** with common provider/model presets:
+  DeepSeek, OpenAI, OpenRouter, Qwen, Moonshot, and custom OpenAI-compatible APIs.
+- Added **AI connection testing** from the web UI.
+- Added a full **Telegram -> AI -> Place** pipeline:
+  a Telegram message can now be parsed into a place record and written directly into the map.
+- Added automatic **Google geocoding fallback** when AI extracts a place but not coordinates.
+- Cleaned and adjusted multiple UI texts and project metadata for this custom fork.
+
+### Current Custom Workflow
+
+This fork is designed around the following flow:
+
+1. Save or manage places on a Google Map.
+2. Connect a Telegram bot from the settings page.
+3. Configure an AI provider from the settings page.
+4. Send a message in Telegram describing a place you visited.
+5. Let the backend parse that message into a structured place record.
+6. Automatically write that place into the app map.
 
 Original copyright and license notices are preserved in `LICENSE` and `license.txt`.
 
@@ -140,10 +163,3 @@ In the spirit of free and open-source software, TRIP is now licensed under the M
 This fork keeps the original MIT license notice. Custom modifications are also intended to be distributed under the MIT License unless stated otherwise.
 
 <br>
-
-<div align="center">
-
-Made with ❤️ in BZH  
-
-<a href='https://ko-fi.com/itskovacs' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi1.png' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>  
-</div>
