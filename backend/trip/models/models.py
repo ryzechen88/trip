@@ -288,6 +288,15 @@ class UserBase(SQLModel):
     api_token: str | None = None
     duplicate_dist: int | None = None
     language: str | None = None
+    telegram_enabled: bool | None = False
+    telegram_bot_id: str | None = None
+    telegram_bot_token: str | None = None
+    telegram_chat_id: str | None = None
+    ai_enabled: bool | None = False
+    ai_provider: str | None = "openai-compatible"
+    ai_base_url: str | None = "https://api.openai.com/v1"
+    ai_api_key: str | None = None
+    ai_model: str | None = None
 
 
 class User(UserBase, table=True):
@@ -298,6 +307,9 @@ class User(UserBase, table=True):
     google_apikey: str | None = None
     map_provider: MapProvider = Field(default=MapProvider.OPENSTREETMAP)
     is_admin: bool | None = False
+    telegram_bind_code: str | None = None
+    telegram_bind_code_expires: datetime | None = None
+    telegram_webhook_secret: str | None = None
 
 
 @event.listens_for(User, "before_delete")
@@ -359,7 +371,7 @@ class UserRead(UserBase):
     username: str
     do_not_display: list[str]
     totp_enabled: bool
-    google_apikey: bool
+    google_apikey: str | None
     api_token: bool
     map_provider: str
     is_admin: bool
@@ -379,12 +391,21 @@ class UserRead(UserBase):
             mode_display_visited=obj.mode_display_visited,
             mode_map_position=obj.mode_map_position,
             totp_enabled=obj.totp_enabled,
-            google_apikey=True if obj.google_apikey else False,
+            google_apikey=obj.google_apikey,
             api_token=True if obj.api_token else False,
             map_provider=obj.map_provider.value,
             duplicate_dist=obj.duplicate_dist,
             is_admin=obj.is_admin if obj.is_admin else False,
             language=obj.language if obj.language else "en",
+            telegram_enabled=obj.telegram_enabled,
+            telegram_bot_id=obj.telegram_bot_id,
+            telegram_bot_token=obj.telegram_bot_token,
+            telegram_chat_id=obj.telegram_chat_id,
+            ai_enabled=obj.ai_enabled,
+            ai_provider=obj.ai_provider,
+            ai_base_url=obj.ai_base_url,
+            ai_api_key=obj.ai_api_key,
+            ai_model=obj.ai_model,
         )
 
 
@@ -464,8 +485,13 @@ class PlaceBase(SQLModel):
     place: str
     allowdog: bool | None = None
     description: str | None = None
+    activities: str | None = None
     price: float | None = None
     duration: int | None = None
+    visit_start_date: date | None = None
+    visit_end_date: date | None = None
+    visit_start_time: str | None = None
+    visit_end_time: str | None = None
     favorite: bool | None = None
     visited: bool | None = None
     gpx: str | None = None
@@ -528,8 +554,13 @@ class PlaceRead(PlaceBase):
             category=CategoryRead.serialize(obj.category),
             allowdog=obj.allowdog,
             description=obj.description,
+            activities=obj.activities,
             price=obj.price,
             duration=obj.duration,
+            visit_start_date=obj.visit_start_date,
+            visit_end_date=obj.visit_end_date,
+            visit_start_time=obj.visit_start_time,
+            visit_end_time=obj.visit_end_time,
             visited=obj.visited,
             image=_prefix_assets_url(obj.image.filename) if obj.image else None,
             image_id=obj.image_id,

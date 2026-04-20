@@ -21,7 +21,12 @@ export interface Place {
   image_id?: number;
   price?: number;
   description?: string;
+  activities?: string;
   duration?: number;
+  visit_start_date?: string;
+  visit_end_date?: string;
+  visit_start_time?: string;
+  visit_end_time?: string;
   allowdog?: boolean;
   visited?: boolean;
   favorite?: boolean;

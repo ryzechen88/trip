@@ -32,9 +32,6 @@ import { Place, Category, ProviderBoundaries } from '../../types/poi';
 import { ProviderPlaceResult } from '../../types/provider';
 import { ApiService } from '../../services/api.service';
 import { PlaceBoxComponent } from '../../shared/place-box/place-box.component';
-import * as L from 'leaflet';
-import 'leaflet.markercluster';
-import 'leaflet-contextmenu';
 import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -56,12 +53,20 @@ import {
   openNavigation,
   toDotMarker,
   getGeolocationLatLng,
+  loadGoogleMapsApi,
+  setGoogleMapsApiKey,
+  createFeatureGroup,
+  BoundsInstance,
+  LayerGroupInstance,
+  MapInstance,
+  MapMouseEvent,
+  MarkerInstance,
 } from '../../shared/map';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SelectModule } from 'primeng/select';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TooltipModule } from 'primeng/tooltip';
-import { Backup, Settings } from '../../types/settings';
+import { Backup, Settings, TelegramBindResponse, TelegramStatus } from '../../types/settings';
 import { MenuItem, SelectItemGroup } from 'primeng/api';
 import { YesNoModalComponent } from '../../modals/yes-no-modal/yes-no-modal.component';
 import { CategoryCreateModalComponent } from '../../modals/category-create-modal/category-create-modal.component';
@@ -84,20 +89,19 @@ import { AdminUser, AppConfig, MagicLink } from '../../types/admin';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ClipboardModule } from '@angular/cdk/clipboard';
 
-export interface ContextMenuItem {
-  text: string;
-  index?: number;
-  icon?: string;
-  callback?: any;
-}
-export interface MapOptions extends L.MapOptions {
-  contextmenu: boolean;
-  contextmenuItems: ContextMenuItem[];
-}
-export interface MarkerOptions extends L.MarkerOptions {
-  contextmenu: boolean;
-  contextmenuItems: ContextMenuItem[];
-}
+const PREVIEW_MAP_STYLES = [
+  { elementType: 'geometry', stylers: [{ color: '#d5d5d5' }] },
+  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#737373' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#eeeeee' }] },
+  { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#b6b6b6' }] },
+  { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#dcdcdc' }] },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#eeeeee' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#cacaca' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#c2c8cc' }] },
+];
 
 @Component({
   selector: 'app-dashboard',
@@ -149,7 +153,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   selectedPlaceGPX = signal<Place | null>(null);
   settings = signal<Settings | null>(null);
   backups = signal<Backup[]>([]);
-  mapBounds = signal<L.LatLngBounds | null>(null);
+  telegramStatus = signal<TelegramStatus | null>(null);
+  telegramBindResponse = signal<TelegramBindResponse | null>(null);
+  telegramLoading = signal(false);
+  mapBounds = signal<BoundsInstance | null>(null);
 
   viewSettings = signal(false);
   viewAdmin = signal(false);
@@ -161,6 +168,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   viewFilters = signal(false);
   viewPlacesList = signal(false);
   viewPlacesListFiltering = signal(false);
+  isPreviewMode = signal(false);
   hideOutOfBoundsPlaces = signal(false);
   tabsIndex = 0;
   refreshBackups = signal(false);
@@ -174,14 +182,51 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   isMapPositionMode = signal(false);
   filter_display_visited = signal(false);
   filter_display_favorite_only = signal(false);
-  filter_display_restroom = signal(false);
-  filter_dog_only = signal(false);
   boundariesFiltering = signal<ProviderBoundaries | null>(null);
   hoveredElement = signal<HTMLElement | null>(null);
   providers: { disp: string; value: string }[] = [
     { disp: 'OpenStreetMap API', value: 'osm' },
     { disp: 'Google API', value: 'google' },
   ];
+  aiProviders = [
+    {
+      disp: 'DeepSeek',
+      value: 'deepseek',
+      baseUrl: 'https://api.deepseek.com/v1',
+      models: ['deepseek-chat', 'deepseek-reasoner'],
+    },
+    {
+      disp: 'OpenAI',
+      value: 'openai',
+      baseUrl: 'https://api.openai.com/v1',
+      models: ['gpt-4.1-mini', 'gpt-4.1', 'gpt-4o-mini'],
+    },
+    {
+      disp: 'OpenRouter',
+      value: 'openrouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      models: ['openai/gpt-4.1-mini', 'deepseek/deepseek-chat', 'anthropic/claude-3.5-sonnet'],
+    },
+    {
+      disp: 'Qwen',
+      value: 'qwen',
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      models: ['qwen-plus', 'qwen-turbo', 'qwen-max'],
+    },
+    {
+      disp: 'Moonshot',
+      value: 'moonshot',
+      baseUrl: 'https://api.moonshot.cn/v1',
+      models: ['moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k'],
+    },
+    {
+      disp: 'Custom OpenAI-compatible',
+      value: 'openai-compatible',
+      baseUrl: 'https://api.openai.com/v1',
+      models: ['custom'],
+    },
+  ];
+  aiLoading = signal(false);
   geocodeFilterInput = new FormControl('');
   searchInput = new FormControl('');
   settingsForm: FormGroup;
@@ -200,9 +245,9 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   adminConfigForm: FormGroup;
   username: string;
 
-  map?: L.Map;
-  markerClusterGroup?: L.MarkerClusterGroup;
-  gpxLayerGroup?: L.LayerGroup;
+  map?: MapInstance;
+  markerClusterGroup?: LayerGroupInstance;
+  gpxLayerGroup?: LayerGroupInstance;
 
   selectedPlace = computed(() => {
     const id = this.selectedPlaceId();
@@ -212,21 +257,19 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   });
   filteredPlaces = computed(() => {
     const places = this.places();
+    if (this.isPreviewMode()) return places;
+
     const activeCategories = this.activeCategories();
     const isVisitedMode = this.isVisitedMode();
     const filters = {
       visited: this.filter_display_visited(),
       favorite: this.filter_display_favorite_only(),
-      restroom: this.filter_display_restroom(),
-      dog: this.filter_dog_only(),
     };
 
     return places.filter(
       (p) =>
         (filters.visited || isVisitedMode || !p.visited) &&
         (!filters.favorite || p.favorite) &&
-        (!filters.restroom || p.restroom) &&
-        (!filters.dog || p.allowdog) &&
         activeCategories.has(p.category.name),
     );
   });
@@ -325,6 +368,15 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       _google_apikey: [null, { validators: [Validators.pattern('AIza[0-9A-Za-z\\-_]{35}')] }],
       map_provider: [],
       duplicate_dist: [null, { validators: [Validators.min(0)] }],
+      telegram_enabled: [],
+      telegram_bot_id: [''],
+      telegram_bot_token: [''],
+      telegram_chat_id: [''],
+      ai_enabled: [],
+      ai_provider: ['openai-compatible'],
+      ai_base_url: ['https://api.openai.com/v1'],
+      ai_api_key: [''],
+      ai_model: [''],
     });
 
     this.adminConfigForm = this.fb.group({
@@ -350,10 +402,11 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     effect(() => {
       const placesToDisplay = this.mapDisplayPlaces();
       // triggers
-      const isVisitedMode = this.isVisitedMode();
-      const isVisitedFilter = this.filter_display_visited();
-      const isLowNetMode = this.isLowNetMode();
-      const isGPXInPlaceMode = this.isGPXInPlaceMode();
+      this.isVisitedMode();
+      this.filter_display_visited();
+      this.isLowNetMode();
+      this.isGPXInPlaceMode();
+      this.isPreviewMode();
 
       untracked(() => {
         if (!this.map || !this.markerClusterGroup) return;
@@ -372,6 +425,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
+    this.isPreviewMode.set(this.router.url.split('?')[0] === '/home/preview');
     combineLatest({
       categories: this.apiService.getCategories(),
       places: this.apiService.getPlaces(),
@@ -396,9 +450,17 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       .subscribe();
   }
 
-  initMap(): void {
+  async initMap(): Promise<void> {
     const settings = this.settings();
     if (!settings) return;
+    setGoogleMapsApiKey(settings.google_apikey ?? null);
+    try {
+      await loadGoogleMapsApi(settings.google_apikey ?? null);
+    } catch (error) {
+      console.error('Google Maps failed to load.', error);
+      this.utilsService.toast('error', 'Error', 'Google Maps failed to load');
+      return;
+    }
 
     const isTouch = 'ontouchstart' in window;
     const contentMenuItems = [
@@ -415,11 +477,12 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         },
       },
     ];
-    this.map = createMap(isTouch ? [] : contentMenuItems, settings.tile_layer);
+    this.map = createMap(this.isPreviewMode() || isTouch ? [] : contentMenuItems, settings.tile_layer);
+    this.applyPreviewMapStyle();
     if (isTouch) this.map.on('contextmenu', (e: any) => this.addPlaceModal(e));
 
     const mapPosition = this.getMapPosition();
-    this.map.setView(L.latLng(mapPosition.lat, mapPosition.lng), mapPosition.zoom);
+    this.map.setView([mapPosition.lat, mapPosition.lng], mapPosition.zoom);
 
     this.map.on('moveend zoomend', () => {
       this.mapBounds.set(this.map!.getBounds());
@@ -429,14 +492,24 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.markerClusterGroup = createClusterGroup().addTo(this.map);
   }
 
+  applyPreviewMapStyle() {
+    if (!this.map?.googleMap || !this.isPreviewMode()) return;
+    this.map.googleMap.setOptions({
+      styles: PREVIEW_MAP_STYLES,
+      backgroundColor: '#d8d8d8',
+    });
+  }
+
   diffAndRenderMarkers(newPlaces: Place[]) {
     const group = this.markerClusterGroup!;
     const currentLayers = group.getLayers() as any[];
 
-    const isLowNet = this.isLowNetMode();
-    const isGpxMode = this.isGPXInPlaceMode();
+    const isPreviewMode = this.isPreviewMode();
+    const isLowNet = isPreviewMode ? true : this.isLowNetMode();
+    const isGpxMode = isPreviewMode ? false : this.isGPXInPlaceMode();
 
-    const shouldBeDot = (p: Place) => p.visited && this.isVisitedMode() && !this.filter_display_visited();
+    const shouldBeDot = (p: Place) =>
+      isPreviewMode || (p.visited && this.isVisitedMode() && !this.filter_display_visited());
 
     const newPlacesMap = new Map(newPlaces.map((p) => [p.id, p]));
     const toRemove = currentLayers.filter((layer) => {
@@ -508,9 +581,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   resetFilters() {
     this.filter_display_visited.set(false);
-    this.filter_dog_only.set(false);
     this.filter_display_favorite_only.set(false);
-    this.filter_display_restroom.set(false);
 
     const categoryNames = new Set(this.categories().map((c) => c.name));
     this.settings()?.do_not_display.forEach((c) => categoryNames.delete(c));
@@ -534,13 +605,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.activeCategories.set(new Set());
   }
 
-  createDotMarker(place: Place): L.Marker {
+  createDotMarker(place: Place): MarkerInstance {
     const marker = placeToDotMarker(place);
     this.addEventsToMarker(marker, place);
     return marker;
   }
 
-  createPlaceMarker(place: Place): L.Marker {
+  createPlaceMarker(place: Place): MarkerInstance {
     const marker = placeToMarker(place, this.isLowNetMode(), place.visited, this.isGPXInPlaceMode(), () =>
       this.markerToMarkerRouting(place),
     );
@@ -548,24 +619,14 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     return marker;
   }
 
-  addEventsToMarker(marker: L.Marker, place: Place) {
+  addEventsToMarker(marker: MarkerInstance, place: Place) {
     marker
-      .on('click', (e) => {
+      .on('click', (e: any) => {
         this.selectedPlaceId.set(place.id);
-
-        let toView = { ...e.latlng };
-        if ('ontouchstart' in window) {
-          const pixelPoint = this.map!.latLngToContainerPoint(e.latlng);
-          pixelPoint.y += 75;
-          toView = this.map!.containerPointToLatLng(pixelPoint);
-        }
-
         marker.closeTooltip();
-        this.map?.setView(toView);
+        this.map?.setView([e.latlng.lat, e.latlng.lng]);
       })
-      .on('contextmenu', () => {
-        if (this.map && (this.map as any).contextmenu) (this.map as any).contextmenu.hide();
-      });
+      .on('contextmenu', () => {});
   }
 
   addPlaceModal(e?: any): void {
@@ -639,28 +700,17 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   hoverPlace(p: Place) {
-    let marker: L.Marker | undefined;
+    let marker: MarkerInstance | undefined;
     this.markerClusterGroup?.eachLayer((layer: any) => {
       if (layer.getLatLng && layer.getLatLng().equals([p.lat, p.lng])) marker = layer;
     });
 
     if (!marker) return;
-    const markerElement = marker.getElement() as HTMLElement; // search for Marker. If 'null', is inside Cluster
+    const markerElement = marker.getElement() as HTMLElement;
 
     if (markerElement) {
-      // marker, not clustered
       markerElement.classList.add('list-hover');
       this.hoveredElement.set(markerElement);
-    } else {
-      // marker is clustered
-      const parentCluster = (this.markerClusterGroup as any).getVisibleParent(marker);
-      if (parentCluster) {
-        const clusterEl = parentCluster.getElement();
-        if (clusterEl) {
-          clusterEl.classList.add('list-hover');
-          this.hoveredElement.set(clusterEl);
-        }
-      }
     }
   }
 
@@ -784,7 +834,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (!this.map || !selected) return;
 
     if (!this.gpxLayerGroup) {
-      this.gpxLayerGroup = L.layerGroup().addTo(this.map);
+      this.gpxLayerGroup = createFeatureGroup().addTo(this.map);
     }
     this.gpxLayerGroup.clearLayers();
 
@@ -832,6 +882,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       .subscribe({
         next: (backups) => this.backups.set(backups),
       });
+    this.refreshTelegramStatus();
 
     this.tabsIndex = 0;
     this.settingsForm.reset(this.settings());
@@ -975,30 +1026,158 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   updateSettings() {
-    const data = { ...this.settingsForm.value };
-    delete data['_google_apikey'];
-    if (!this.settingsForm.get('duplicate_dist')?.value) data['duplicate_dist'] = 0;
-    if (!this.settings()?.google_apikey && this.settingsForm.get('_google_apikey')?.value) {
-      data['google_apikey'] = this.settingsForm.get('_google_apikey')?.value;
-    }
+    const data = this.buildSettingsPayload();
 
     this.apiService
       .putSettings(data)
       .pipe(take(1))
       .subscribe({
-        next: (settings) => {
-          const refreshMap = this.settings()?.tile_layer !== settings.tile_layer;
-          this.settings.set(settings);
+        next: (settings) => this.applySettingsUpdate(settings),
+      });
+  }
 
-          if (refreshMap) {
-            this.map?.remove();
-            this.initMap();
-          }
-          this.resetFilters();
-          this.utilsService.toast('success', 'Success', 'Preferences saved');
-          this.settingsForm.reset(settings);
-          this.settingsForm.markAsPristine();
+  buildSettingsPayload() {
+    const data = { ...this.settingsForm.value };
+    delete data['_google_apikey'];
+    if (!this.settingsForm.get('duplicate_dist')?.value) data['duplicate_dist'] = 0;
+    for (const key of [
+      'telegram_bot_id',
+      'telegram_bot_token',
+      'telegram_chat_id',
+      'ai_provider',
+      'ai_base_url',
+      'ai_api_key',
+      'ai_model',
+    ]) {
+      if (data[key] === '') data[key] = null;
+    }
+    if (!this.settings()?.google_apikey && this.settingsForm.get('_google_apikey')?.value) {
+      data['google_apikey'] = this.settingsForm.get('_google_apikey')?.value;
+    }
+    return data;
+  }
+
+  applySettingsUpdate(settings: Settings) {
+    const refreshMap = this.settings()?.tile_layer !== settings.tile_layer;
+    this.settings.set(settings);
+
+    if (refreshMap) {
+      this.map?.remove();
+      this.initMap();
+    }
+    this.resetFilters();
+    this.utilsService.toast('success', 'Success', 'Preferences saved');
+    this.settingsForm.reset(settings);
+    this.settingsForm.markAsPristine();
+  }
+
+  refreshTelegramStatus() {
+    this.apiService
+      .getTelegramStatus()
+      .pipe(take(1))
+      .subscribe({
+        next: (status) => {
+          this.telegramStatus.set(status);
+          const patch: Record<string, string> = {};
+          if (status.bot_id) patch['telegram_bot_id'] = status.bot_id;
+          if (status.chat_id) patch['telegram_chat_id'] = status.chat_id;
+          if (Object.keys(patch).length) this.settingsForm.patchValue(patch);
         },
+      });
+  }
+
+  createTelegramBindCode() {
+    if (!this.settingsForm.valid) return;
+    this.telegramLoading.set(true);
+    this.telegramBindResponse.set(null);
+
+    const prepare$ = this.settingsForm.dirty
+      ? this.apiService.putSettings(this.buildSettingsPayload()).pipe(tap((settings) => this.applySettingsUpdate(settings)))
+      : of(this.settings()!);
+
+    prepare$
+      .pipe(
+        take(1),
+        concatMap(() => this.apiService.createTelegramBindCode(window.location.origin)),
+      )
+      .subscribe({
+        next: (resp) => {
+          this.telegramBindResponse.set(resp);
+          this.refreshTelegramStatus();
+          this.utilsService.toast('success', 'Success', 'Telegram binding code created');
+          this.telegramLoading.set(false);
+        },
+        error: () => this.telegramLoading.set(false),
+      });
+  }
+
+  testTelegramConnection() {
+    this.telegramLoading.set(true);
+    this.apiService
+      .testTelegramConnection()
+      .pipe(take(1))
+      .subscribe({
+        next: () => {
+          this.utilsService.toast('success', 'Success', 'Telegram test message sent');
+          this.telegramLoading.set(false);
+        },
+        error: () => this.telegramLoading.set(false),
+      });
+  }
+
+  clearTelegramBinding() {
+    this.telegramLoading.set(true);
+    this.apiService
+      .clearTelegramBinding()
+      .pipe(take(1))
+      .subscribe({
+        next: () => {
+          this.telegramBindResponse.set(null);
+          this.refreshTelegramStatus();
+          this.utilsService.toast('success', 'Success', 'Telegram binding cleared');
+          this.telegramLoading.set(false);
+        },
+        error: () => this.telegramLoading.set(false),
+      });
+  }
+
+  aiModelOptions() {
+    const provider = this.settingsForm.get('ai_provider')?.value;
+    return (this.aiProviders.find((item) => item.value === provider) || this.aiProviders[0]).models.map((model) => ({
+      disp: model,
+      value: model,
+    }));
+  }
+
+  updateAiProvider(providerValue: string) {
+    const provider = this.aiProviders.find((item) => item.value === providerValue);
+    if (!provider) return;
+    this.settingsForm.patchValue({
+      ai_base_url: provider.baseUrl,
+      ai_model: provider.models[0],
+    });
+    this.settingsForm.markAsDirty();
+  }
+
+  testAiConnection() {
+    if (!this.settingsForm.valid) return;
+    this.aiLoading.set(true);
+
+    const prepare$ = this.settingsForm.dirty
+      ? this.apiService.putSettings(this.buildSettingsPayload()).pipe(tap((settings) => this.applySettingsUpdate(settings)))
+      : of(this.settings()!);
+
+    prepare$
+      .pipe(
+        take(1),
+        concatMap(() => this.apiService.testAiConnection()),
+      )
+      .subscribe({
+        next: (resp) => {
+          this.utilsService.toast('success', 'Success', `AI connected: ${resp.model}`);
+          this.aiLoading.set(false);
+        },
+        error: () => this.aiLoading.set(false),
       });
   }
 
@@ -1129,6 +1308,14 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.router.navigateByUrl('/trips');
   }
 
+  navigateToPreview() {
+    this.router.navigateByUrl('/home/preview');
+  }
+
+  navigateToHome() {
+    this.router.navigateByUrl('/home');
+  }
+
   logout() {
     this.authService.logout();
   }
@@ -1159,10 +1346,6 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     if (!this.gpxLayerGroup) return;
     this.gpxLayerGroup.clearLayers();
     this.closePlaceGPX();
-  }
-
-  toGithub() {
-    this.utilsService.toGithubTRIP();
   }
 
   checkUpdate() {
@@ -1449,7 +1632,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         if (!bool) return;
 
         this.apiService.putSettings({ google_apikey: null }).subscribe({
-          next: () => this.settings.update((settings) => (settings ? { ...settings, google_apikey: false } : settings)),
+          next: () => this.settings.update((settings) => (settings ? { ...settings, google_apikey: null } : settings)),
           error: () => this.utilsService.toast('error', 'Error', 'Error deleting GMaps API key'),
         });
       },
@@ -1767,7 +1950,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     openNavigation([{ lat: selected.lat, lng: selected.lng }]);
   }
 
-  googleNearbyPlaces(data: L.LeafletMouseEvent) {
+  googleNearbyPlaces(data: MapMouseEvent) {
     this.utilsService.setLoading('Querying Provider API... ');
     const latlng = { latitude: data.latlng.lat, longitude: data.latlng.lng };
 

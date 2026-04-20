@@ -18,7 +18,6 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SkeletonModule } from 'primeng/skeleton';
 import { FloatLabelModule } from 'primeng/floatlabel';
-import * as L from 'leaflet';
 import { TableModule } from 'primeng/table';
 import {
   Trip,
@@ -43,6 +42,11 @@ import {
   gpxToPolyline,
   toDotMarker,
   getGeolocationLatLng,
+  createFeatureGroup,
+  createPolyline,
+  LayerGroupInstance,
+  MapInstance,
+  MarkerInstance,
 } from '../../shared/map';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -419,11 +423,11 @@ export class SharedTripComponent implements AfterViewInit, OnDestroy {
   statuses: TripStatus[];
   availableItemProps = ['place', 'comment', 'latlng', 'price', 'status', 'distance'];
 
-  map?: L.Map;
-  markerClusterGroup?: L.MarkerClusterGroup;
-  tripMapAntLayer?: L.FeatureGroup;
-  markers = new Map<number, L.Marker>();
-  selectedItemMarker?: L.Marker;
+  map?: MapInstance;
+  markerClusterGroup?: LayerGroupInstance;
+  tripMapAntLayer?: LayerGroupInstance;
+  markers = new Map<number, MarkerInstance>();
+  selectedItemMarker?: MarkerInstance;
   highlightedMarkerElement?: HTMLElement;
 
   constructor() {
@@ -471,20 +475,21 @@ export class SharedTripComponent implements AfterViewInit, OnDestroy {
 
         const mapContainer = this.map?.getContainer();
         if (!data || !this.map) {
-          if (mapContainer) mapContainer.classList.remove('leaflet-tripday-pane-highlighting');
+          if (mapContainer) mapContainer.classList.remove('map-tripday-pane-highlighting');
           return;
         }
 
-        if (mapContainer) mapContainer.classList.add('leaflet-tripday-pane-highlighting');
+        if (mapContainer) mapContainer.classList.add('map-tripday-pane-highlighting');
 
-        const layerGroup = L.featureGroup();
+        const layerGroup = createFeatureGroup();
         data.paths.forEach((p) => {
-          const polyline = L.polyline(p.coords, {
+          const polyline = createPolyline(
+            p.coords.map((coord) => ({ lat: coord[0], lng: coord[1] })),
+            {
             color: p.options.color,
             weight: p.options.weight,
-            className: 'animated-path',
-            smoothFactor: 1.5,
-          });
+            },
+          );
           layerGroup.addLayer(polyline);
         });
         data.markers.forEach((item) => {
@@ -666,7 +671,7 @@ export class SharedTripComponent implements AfterViewInit, OnDestroy {
 
     const usedIds = this.usedPlaceIds();
     const allPlaces = this.places();
-    const markersToAdd: L.Marker[] = [];
+    const markersToAdd: MarkerInstance[] = [];
 
     const itemsByPlaceId = new Map<number, ViewTripItem[]>();
     viewModels.forEach((vm) => {
@@ -737,10 +742,6 @@ export class SharedTripComponent implements AfterViewInit, OnDestroy {
         : (item.status as TripStatus | undefined);
 
     return { ...item, status: statusObj };
-  }
-
-  toGithub() {
-    this.utilsService.toGithubTRIP();
   }
 
   openMenuSelectedItemActions(event: any, item: any) {
@@ -1090,21 +1091,11 @@ export class SharedTripComponent implements AfterViewInit, OnDestroy {
     }, 4000);
   }
 
-  highlightExistingMarker(marker: L.Marker) {
-    if (!this.markerClusterGroup) return;
+  highlightExistingMarker(marker: MarkerInstance) {
     const markerElement = marker.getElement() as HTMLElement;
     if (markerElement) {
       markerElement.classList.add('list-hover');
       this.highlightedMarkerElement = markerElement;
-    } else {
-      const parentCluster = (this.markerClusterGroup as any).getVisibleParent(marker);
-      if (parentCluster) {
-        const clusterEl = parentCluster.getElement();
-        if (clusterEl) {
-          clusterEl.classList.add('list-hover');
-          this.highlightedMarkerElement = clusterEl;
-        }
-      }
     }
   }
 

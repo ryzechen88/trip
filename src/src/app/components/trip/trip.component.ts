@@ -18,7 +18,6 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SkeletonModule } from 'primeng/skeleton';
 import { FloatLabelModule } from 'primeng/floatlabel';
-import * as L from 'leaflet';
 import { TableModule } from 'primeng/table';
 import {
   Trip,
@@ -45,6 +44,13 @@ import {
   gpxToPolyline,
   toDotMarker,
   getGeolocationLatLng,
+  loadGoogleMapsApi,
+  setGoogleMapsApiKey,
+  createFeatureGroup,
+  createPolyline,
+  LayerGroupInstance,
+  MapInstance,
+  MarkerInstance,
 } from '../../shared/map';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -442,11 +448,11 @@ export class TripComponent implements AfterViewInit, OnDestroy {
   statuses: TripStatus[];
   availableItemProps = ['place', 'comment', 'latlng', 'price', 'status', 'distance'];
 
-  map?: L.Map;
-  markerClusterGroup?: L.MarkerClusterGroup;
-  tripMapAntLayer?: L.FeatureGroup;
-  markers = new Map<number, L.Marker>();
-  selectedItemMarker?: L.Marker;
+  map?: MapInstance;
+  markerClusterGroup?: LayerGroupInstance;
+  tripMapAntLayer?: LayerGroupInstance;
+  markers = new Map<number, MarkerInstance>();
+  selectedItemMarker?: MarkerInstance;
   highlightedMarkerElement?: HTMLElement;
 
   constructor() {
@@ -495,20 +501,21 @@ export class TripComponent implements AfterViewInit, OnDestroy {
 
         const mapContainer = this.map?.getContainer();
         if (!data || !this.map) {
-          if (mapContainer) mapContainer.classList.remove('leaflet-tripday-pane-highlighting');
+          if (mapContainer) mapContainer.classList.remove('map-tripday-pane-highlighting');
           return;
         }
 
-        if (mapContainer) mapContainer.classList.add('leaflet-tripday-pane-highlighting');
+        if (mapContainer) mapContainer.classList.add('map-tripday-pane-highlighting');
 
-        const layerGroup = L.featureGroup();
+        const layerGroup = createFeatureGroup();
         data.paths.forEach((p) => {
-          const polyline = L.polyline(p.coords, {
+          const polyline = createPolyline(
+            p.coords.map((coord) => ({ lat: coord[0], lng: coord[1] })),
+            {
             color: p.options.color,
             weight: p.options.weight,
-            className: 'animated-path',
-            smoothFactor: 1.5,
-          });
+            },
+          );
           layerGroup.addLayer(polyline);
         });
         data.markers.forEach((item) => {
@@ -651,8 +658,16 @@ export class TripComponent implements AfterViewInit, OnDestroy {
       });
   }
 
-  initMap(settings: Settings) {
+  async initMap(settings: Settings) {
     this.cleanupMap();
+    setGoogleMapsApiKey(settings.google_apikey ?? null);
+    try {
+      await loadGoogleMapsApi(settings.google_apikey ?? null);
+    } catch (error) {
+      console.error('Google Maps failed to load.', error);
+      this.utilsService.toast('error', 'Error', 'Google Maps failed to load');
+      return;
+    }
 
     const contextMenuItems = [
       {
@@ -690,7 +705,7 @@ export class TripComponent implements AfterViewInit, OnDestroy {
 
     const usedIds = this.usedPlaceIds();
     const allPlaces = this.places();
-    const markersToAdd: L.Marker[] = [];
+    const markersToAdd: MarkerInstance[] = [];
 
     const itemsByPlaceId = new Map<number, ViewTripItem[]>();
     viewModels.forEach((vm) => {
@@ -1312,21 +1327,11 @@ export class TripComponent implements AfterViewInit, OnDestroy {
     }, 4000);
   }
 
-  highlightExistingMarker(marker: L.Marker) {
-    if (!this.markerClusterGroup) return;
+  highlightExistingMarker(marker: MarkerInstance) {
     const markerElement = marker.getElement() as HTMLElement;
     if (markerElement) {
       markerElement.classList.add('list-hover');
       this.highlightedMarkerElement = markerElement;
-    } else {
-      const parentCluster = (this.markerClusterGroup as any).getVisibleParent(marker);
-      if (parentCluster) {
-        const clusterEl = parentCluster.getElement();
-        if (clusterEl) {
-          clusterEl.classList.add('list-hover');
-          this.highlightedMarkerElement = clusterEl;
-        }
-      }
     }
   }
 
@@ -2509,7 +2514,7 @@ export class TripComponent implements AfterViewInit, OnDestroy {
       });
     }
 
-    const layerGroup = L.featureGroup();
+    const layerGroup = createFeatureGroup();
     markers.forEach((item) => {
       const marker = tripDayMarker(item);
       marker.on('click', () => {

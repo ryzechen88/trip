@@ -4,7 +4,14 @@ import { Category, ProviderBoundaries, Place } from '../types/poi';
 import { RoutingQuery, RoutingResponse, ProviderPlaceResult } from '../types/provider';
 import { BehaviorSubject, map, Observable, shareReplay, take, tap } from 'rxjs';
 import { Info } from '../types/info';
-import { Backup, ImportResponse, Settings } from '../types/settings';
+import {
+  AiTestResponse,
+  Backup,
+  ImportResponse,
+  Settings,
+  TelegramBindResponse,
+  TelegramStatus,
+} from '../types/settings';
 import {
   ChecklistItem,
   PackingItem,
@@ -349,6 +356,28 @@ export class ApiService {
 
   disableTripApiToken(): Observable<{}> {
     return this.httpClient.delete<{}>(this.apiBaseUrl + '/settings/api_token');
+  }
+
+  getTelegramStatus(): Observable<TelegramStatus> {
+    return this.httpClient.get<TelegramStatus>(this.apiBaseUrl + '/integrations/telegram/status');
+  }
+
+  createTelegramBindCode(publicBaseUrl: string): Observable<TelegramBindResponse> {
+    return this.httpClient.post<TelegramBindResponse>(this.apiBaseUrl + '/integrations/telegram/bind-code', {
+      public_base_url: publicBaseUrl,
+    });
+  }
+
+  testTelegramConnection(): Observable<{ ok: boolean }> {
+    return this.httpClient.post<{ ok: boolean }>(this.apiBaseUrl + '/integrations/telegram/test', {});
+  }
+
+  clearTelegramBinding(): Observable<{ ok: boolean }> {
+    return this.httpClient.delete<{ ok: boolean }>(this.apiBaseUrl + '/integrations/telegram/binding');
+  }
+
+  testAiConnection(): Observable<AiTestResponse> {
+    return this.httpClient.post<AiTestResponse>(this.apiBaseUrl + '/integrations/ai/test', {});
   }
 
   // Completions using provider

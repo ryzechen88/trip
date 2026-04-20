@@ -9,17 +9,13 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Observable, take } from 'rxjs';
 import { AsyncPipe, CommonModule } from '@angular/common';
-import { InputGroupModule } from 'primeng/inputgroup';
-import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { ApiService } from '../../services/api.service';
 import { UtilsService } from '../../services/utils.service';
 import { FocusTrapModule } from 'primeng/focustrap';
 import { Category, Place } from '../../types/poi';
 import { ProviderPlaceResult } from '../../types/provider';
-import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
 import { checkAndParseLatLng, formatLatLng } from '../../shared/latlng-parser';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { PlaceCreateProviderModalComponent } from '../place-create-provider-modal/place-create-provider-modal.component';
 import { DialogModule } from 'primeng/dialog';
 
@@ -28,15 +24,11 @@ import { DialogModule } from 'primeng/dialog';
   imports: [
     FloatLabelModule,
     InputTextModule,
-    InputNumberModule,
     ButtonModule,
     SelectModule,
     ReactiveFormsModule,
     TextareaModule,
-    InputGroupModule,
-    InputGroupAddonModule,
     TooltipModule,
-    CheckboxModule,
     AsyncPipe,
     FocusTrapModule,
     DialogModule,
@@ -48,6 +40,13 @@ import { DialogModule } from 'primeng/dialog';
   styleUrl: './place-create-modal.component.scss',
 })
 export class PlaceCreateModalComponent {
+  readonly timeOptions = Array.from({ length: 48 }, (_, index) => {
+    const hour = `${Math.floor(index / 2)}`.padStart(2, '0');
+    const minute = index % 2 === 0 ? '00' : '30';
+    const value = `${hour}:${minute}`;
+    return { label: value, value };
+  });
+
   @HostListener('keydown.control.enter', ['$event'])
   @HostListener('keydown.meta.enter', ['$event'])
   onCtrlEnter(event: Event) {
@@ -94,11 +93,11 @@ export class PlaceCreateModalComponent {
       ],
       category: [null, Validators.required],
       description: null,
-      duration: [null, Validators.pattern('\\d+')],
-      price: null,
-      allowdog: false,
-      restroom: false,
-      visited: false,
+      activities: null,
+      visit_start_date: null,
+      visit_end_date: null,
+      visit_start_time: null,
+      visit_end_time: null,
       image: null,
       image_id: null,
       gpx: null,
@@ -151,6 +150,8 @@ export class PlaceCreateModalComponent {
       delete ret['image_id'];
     }
     if (ret['gpx'] == '1') delete ret['gpx'];
+    if (ret['visit_start_date'] === '') ret['visit_start_date'] = null;
+    if (ret['visit_end_date'] === '') ret['visit_end_date'] = null;
     ret['lat'] = +ret['lat'];
     ret['lng'] = +ret['lng'];
     this.ref.close(ret);
@@ -295,11 +296,6 @@ export class PlaceCreateModalComponent {
       },
       error: () => this.utilsService.setLoading(''),
     });
-  }
-
-  toggleCheckbox(k: string) {
-    this.placeForm.get(k)?.setValue(!this.placeForm.get(k)?.value);
-    this.placeForm.markAsDirty();
   }
 
   setImageFromUrl() {

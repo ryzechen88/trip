@@ -85,53 +85,46 @@
       </div>
 
       <div class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <span class="block text-xs font-semibold uppercase tracking-wide text-primary-500 dark:text-primary-400">
+              Visit Start
+            </span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label for="visit_start_date" class="block text-xs text-primary-500 dark:text-primary-400">Date</label>
+                <input id="visit_start_date" type="date" formControlName="visit_start_date" pInputText fluid />
+              </div>
+              <div class="space-y-1">
+                <label for="visit_start_time" class="block text-xs text-primary-500 dark:text-primary-400">Time</label>
+                <p-select [options]="timeOptions" optionLabel="label" optionValue="value" appendTo="body"
+                  inputId="visit_start_time" formControlName="visit_start_time" [showClear]="true"
+                  placeholder="Select time" fluid />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <span class="block text-xs font-semibold uppercase tracking-wide text-primary-500 dark:text-primary-400">
+              Visit End
+            </span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label for="visit_end_date" class="block text-xs text-primary-500 dark:text-primary-400">Date</label>
+                <input id="visit_end_date" type="date" formControlName="visit_end_date" pInputText fluid />
+              </div>
+              <div class="space-y-1">
+                <label for="visit_end_time" class="block text-xs text-primary-500 dark:text-primary-400">Time</label>
+                <p-select [options]="timeOptions" optionLabel="label" optionValue="value" appendTo="body"
+                  inputId="visit_end_time" formControlName="visit_end_time" [showClear]="true"
+                  placeholder="Select time" fluid />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div
           class="flex flex-wrap gap-4 p-3 bg-primary-50 dark:bg-black/20 rounded-lg border border-primary-200 dark:border-primary-700">
-          <button (click)="toggleCheckbox('allowdog')"
-            class="select-none cursor-pointer inline-flex items-center gap-2 h-8 w-36 max-w-[25vw] px-3 rounded-lg text-sm font-medium transition-all"
-            [class]="
-              placeForm.get('allowdog')?.value
-                ? 'bg-emerald-600 text-white'
-                : 'bg-primary-100 dark:bg-black text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-800'
-            ">
-            @if (placeForm.get('allowdog')?.value) {
-            <i class="pi pi-check text-xs"></i>
-            } @else {
-            <span>🐶</span>
-            }
-            <span class="truncate">Dog-friendly</span>
-          </button>
-
-          <button (click)="toggleCheckbox('restroom')"
-            class="select-none cursor-pointer inline-flex items-center gap-2 h-8 w-24 max-w-[25vw] px-3 rounded-lg text-sm font-medium transition-all"
-            [class]="
-              placeForm.get('restroom')?.value
-                ? 'bg-sky-400 text-white'
-                : 'bg-primary-100 dark:bg-black text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-800'
-            ">
-            @if (placeForm.get('restroom')?.value) {
-            <i class="pi pi-check text-xs"></i>
-            } @else {
-            <span>🚽</span>
-            }
-            <span class="truncate">Toilets</span>
-          </button>
-
-          <button (click)="toggleCheckbox('visited')"
-            class="select-none cursor-pointer inline-flex items-center gap-2 h-8 w-24 max-w-[25vw] px-3 rounded-lg text-sm font-medium transition-all"
-            [class]="
-              placeForm.get('visited')?.value
-                ? 'bg-blue-600 text-white'
-                : 'bg-primary-100 dark:bg-black text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-800'
-            ">
-            @if (placeForm.get('visited')?.value) {
-            <i class="pi pi-check text-xs"></i>
-            } @else {
-            <i class="pi pi-eye text-xs"></i>
-            }
-            <span class="truncate">Visited</span>
-          </button>
-
           <div class="flex items-center gap-2">
             @if (placeForm.get('gpx')?.value) {
             <p-button icon="pi pi-check" styleClass="hover:border-red-500! hover:bg-red-500! dark:hover:bg-red-900/40!"
@@ -142,17 +135,11 @@
             <input type="file" accept=".gpx" #gpxInput class="hidden" (change)="onGPXSelected($event)" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-4">
-          <p-floatlabel variant="in">
-            <p-inputnumber id="duration" formControlName="duration" mode="decimal" fluid />
-            <label for="duration">Duration (minutes)</label>
-          </p-floatlabel>
 
-          <p-floatlabel variant="in">
-            <p-inputnumber id="price" formControlName="price" mode="decimal" [minFractionDigits]="0"
-              [maxFractionDigits]="2" fluid />
-            <label for="price">Price</label>
-          </p-floatlabel>
+        <div class="flex flex-col min-w-0">
+          <span class="text-xs font-semibold uppercase tracking-wide text-primary-500 dark:text-primary-400 mb-2">Activities</span>
+          <textarea pTextarea id="activities" placeholder="What to do or note at this place" formControlName="activities" rows="4"
+            fluid></textarea>
         </div>
 
         <div class="relative">

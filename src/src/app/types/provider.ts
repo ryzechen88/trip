@@ -1,3 +1,5 @@
+import { LayerGroupInstance } from '../shared/map';
+
 export type RoutingProfile = 'car' | 'foot';
 
 export interface ProviderPlaceResult {
@@ -31,7 +33,7 @@ export interface RouteData {
   duration: number;
   coordinates: [number, number][];
   profile: RoutingProfile;
-  layer: L.LayerGroup;
+  layer: LayerGroupInstance;
   color: string;
 }
 

@@ -1,0 +1,35 @@
+# Runtime data and local secrets
+storage/
+*.sqlite
+*.sqlite3
+*.db
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Dependencies and build outputs
+node_modules/
+dist/
+src/dist/
+docs/build/
+docs/.docusaurus/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs and local editor files
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# Local backups and exports may contain private trip data.
+backups/
+exports/

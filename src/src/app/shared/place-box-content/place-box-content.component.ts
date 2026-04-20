@@ -3,18 +3,14 @@ import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { Place } from '../../types/poi';
 import { MenuItem } from 'primeng/api';
-import { UtilsService } from '../../services/utils.service';
-import { Observable } from 'rxjs';
-import { AsyncPipe } from '@angular/common';
 import { LinkifyPipe } from '../pipes/linkify.pipe';
 import { TooltipModule } from 'primeng/tooltip';
 import { ClipboardModule } from '@angular/cdk/clipboard';
-import { NaturalDurationPipe } from '../pipes/naturalduration.pipe';
 
 @Component({
   selector: 'app-place-box-content',
   standalone: true,
-  imports: [ButtonModule, MenuModule, AsyncPipe, LinkifyPipe, ClipboardModule, TooltipModule, NaturalDurationPipe],
+  imports: [ButtonModule, MenuModule, LinkifyPipe, ClipboardModule, TooltipModule],
   templateUrl: './place-box-content.component.html',
   styleUrls: ['./place-box-content.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +31,8 @@ export class PlaceBoxContentComponent {
   @Output() flyToEmitter = new EventEmitter<void>();
 
   menuItems: MenuItem[] = [];
-  readonly currency$: Observable<string>;
 
-  constructor(private utilsService: UtilsService) {
-    this.currency$ = this.utilsService.currency$;
+  constructor() {
     this.buildMenu();
   }
 

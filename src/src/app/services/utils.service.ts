@@ -29,10 +29,6 @@ export class UtilsService {
     return localStorage.getItem(JWT_USER) ?? '';
   }
 
-  toGithubTRIP() {
-    window.open('https://github.com/itskovacs/trip', '_blank');
-  }
-
   initDarkMode(): void {
     const isDarkMode = localStorage.getItem(DARK_MODE) === 'true';
     if (isDarkMode) this.toggleDarkMode(true);

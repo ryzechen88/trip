@@ -39,6 +39,11 @@ export const routes: Routes = [
         title: 'TRIP - Map',
       },
       {
+        path: 'home/preview',
+        component: DashboardComponent,
+        title: 'TRIP - Preview',
+      },
+      {
         path: 'trips',
         children: [
           {

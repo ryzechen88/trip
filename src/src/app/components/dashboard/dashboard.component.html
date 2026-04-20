@@ -1,5 +1,25 @@
 <div id="map" class="fixed inset-0"></div>
 
+@if (isPreviewMode()) {
+<div class="pointer-events-none fixed inset-0 z-10 bg-white/20"></div>
+<div class="pointer-events-none fixed inset-0 z-10 bg-[radial-gradient(circle_at_center,transparent_0_42%,rgba(255,255,255,0.38)_100%)]"></div>
+
+<div class="fixed top-0 right-0 z-40 pointer-events-none">
+  <div class="pointer-events-auto mr-4 mt-4 sm:mr-6 sm:mt-6">
+    <div
+      class="inline-flex items-center gap-2 p-1.5 bg-white/75 dark:bg-primary-900/75 backdrop-blur-xl rounded-lg shadow-lg shadow-black/10">
+      <button (click)="navigateToHome()"
+        class="cursor-pointer relative flex items-center gap-2 h-9 pl-2.5 pr-3 hover:bg-primary-100 dark:hover:bg-primary-900 rounded-lg transition-all">
+        <div class="w-7 h-7 flex items-center justify-center">
+          <i class="pi pi-home text-primary-700 dark:text-primary-300 text-sm"></i>
+        </div>
+        <span class="text-sm font-medium text-primary-900 dark:text-white">Home</span>
+      </button>
+    </div>
+  </div>
+</div>
+}
+
 <p-popover #menuCreatePlacePopover [pt]="{ content: 'p-0!' }">
   <p-menu [model]="menuCreatePlaceItems" appendTo="body" [pt]="{ root: 'border-0!' }"
     (click)="menuCreatePlacePopover.hide()" />
@@ -16,7 +36,7 @@
   (removeEmitter)="removePlaceGPX()" (closeEmitter)="closePlaceGPX()"></app-place-gpx>
 }
 
-<div class="fixed top-0 left-0 z-40 pointer-events-none">
+<div class="fixed top-0 left-0 z-40 pointer-events-none" [class.hidden]="isPreviewMode()">
   <div class="mx-4 mt-4 sm:mx-6 sm:mt-6 pointer-events-auto">
     <div class="w-fit h-12 p-2 bg-white/70 dark:bg-primary-900/70 backdrop-blur-xl rounded-lg shadow-lg shadow-black/5">
       <div (click)="navigateToTrips()"
@@ -30,7 +50,7 @@
   </div>
 </div>
 
-<div class="fixed top-0 right-0 z-40 pointer-events-none">
+<div class="fixed top-0 right-0 z-40 pointer-events-none" [class.hidden]="isPreviewMode()">
   <div class="pointer-events-auto mr-4 mt-4 sm:mr-6 sm:mt-6 lg:w-88">
     <div
       class="w-full inline-flex items-center gap-2 p-1.5 bg-white/70 dark:bg-primary-900/70 backdrop-blur-xl rounded-lg shadow-lg shadow-black/5">
@@ -86,13 +106,23 @@
   </div>
 </div>
 
-<div class="fixed bottom-0 right-0 z-40 pointer-events-none">
+<div class="fixed bottom-0 right-0 z-40 pointer-events-none" [class.hidden]="isPreviewMode()">
   <div class="mx-4 mb-4 sm:mx-6 sm:mb-6 pointer-events-auto">
     <div
       class="inline-flex items-center gap-2 p-1.5 bg-white/70 dark:bg-primary-900/70 backdrop-blur-xl rounded-lg shadow-lg shadow-black/5">
       <button (click)="menuCreatePlacePopover.toggle($event)"
         class="cursor-pointer flex items-center justify-center w-9 h-9 hover:bg-primary-100 dark:hover:bg-primary-900 rounded-lg transition-all">
         <i class="pi pi-ellipsis-h text-primary-700 dark:text-primary-300 text-sm"></i>
+      </button>
+
+      <div class="w-px h-5 bg-primary-200 dark:bg-primary-800"></div>
+
+      <button (click)="navigateToPreview()"
+        class="cursor-pointer relative flex items-center gap-2 h-9 pl-2.5 pr-3 hover:bg-primary-100 dark:hover:bg-primary-900 rounded-lg transition-all">
+        <div class="w-7 h-7 flex items-center justify-center">
+          <i class="pi pi-eye text-primary-700 dark:text-primary-300 text-sm"></i>
+        </div>
+        <span class="text-sm font-medium text-primary-900 dark:text-white">Preview</span>
       </button>
 
       <div class="w-px h-5 bg-primary-200 dark:bg-primary-800"></div>
@@ -111,6 +141,7 @@
 </div>
 
 <section
+  [class.hidden]="isPreviewMode()"
   class="pointer-events-none fixed top-20 md:top-22 bottom-20 md:bottom-22 right-4 md:right-6 z-30 flex w-[calc(100%-2rem)] flex-col gap-3 md:w-64 lg:w-88">
   @if (viewFilters()) {
   <div animate.enter="slide-y-no-opacity" animate.leave="a-slide-y"
@@ -143,21 +174,6 @@
           <span class="truncate">Visited</span>
         </button>
 
-        <button (click)="filter_dog_only.set(!filter_dog_only())"
-          class="cursor-pointer inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium transition-all"
-          [class]="
-              filter_dog_only()
-                ? 'bg-emerald-600 text-white'
-                : 'bg-primary-100 dark:bg-black text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-800'
-            ">
-          @if (filter_dog_only()) {
-          <i class="pi pi-check text-xs"></i>
-          } @else {
-          <span>🐶</span>
-          }
-          <span class="truncate">Dog-friendly</span>
-        </button>
-
         <button (click)="filter_display_favorite_only.set(!filter_display_favorite_only())"
           class="cursor-pointer inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium transition-all"
           [class]="
@@ -173,20 +189,6 @@
           <span class="truncate">Favorites</span>
         </button>
 
-        <button (click)="filter_display_restroom.set(!filter_display_restroom())"
-          class="cursor-pointer inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium transition-all"
-          [class]="
-              filter_display_restroom()
-                ? 'bg-sky-400 text-white'
-                : 'bg-primary-100 dark:bg-black text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-800'
-            ">
-          @if (filter_display_restroom()) {
-          <i class="pi pi-check text-xs"></i>
-          } @else {
-          <span>🚽</span>
-          }
-          <span class="truncate">Toilets</span>
-        </button>
       </div>
 
       <div class="mt-6 flex items-center justify-between">
@@ -384,7 +386,7 @@
       <div class="flex items-center gap-1 shrink-0">
         <p-button (click)="toggleDarkMode()" pTooltip="Dark mode" text
           [icon]="settings()?.mode_dark ? 'pi pi-sun' : 'pi pi-moon'" />
-        <p-button (click)="toGithub()" pTooltip="Github TRIP" text severity="primary" icon="pi pi-github" />
+        <p-button pTooltip="GitHub" text severity="primary" icon="pi pi-github" />
         <p-button (click)="logout()" pTooltip="Logout" text severity="primary" icon="pi pi-sign-out" />
         <p-button (click)="toggleSettings()" text severity="danger" icon="pi pi-times" />
       </div>
@@ -397,6 +399,9 @@
         </p-tab>
         <p-tab [value]="1" class="flex items-center gap-2">
           <i class="pi pi-shield"></i><span class="font-bold whitespace-nowrap">Account</span>
+        </p-tab>
+        <p-tab [value]="5" class="flex items-center gap-2">
+          <i class="pi pi-send"></i><span class="font-bold whitespace-nowrap">Integrations</span>
         </p-tab>
         <p-tab [value]="2" class="flex items-center gap-2">
           <i class="pi pi-sliders-v"></i><span class="font-bold whitespace-nowrap">Preferences</span>
@@ -426,7 +431,7 @@
                 </div>
               </a>
 
-              <a href="https://ko-fi.com/itskovacs" target="_blank"
+              <div
                 class="group relative p-6 bg-linear-to-br from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20 rounded-2xl hover:shadow-lg transition-all duration-200 overflow-clip">
                 <div class="flex gap-4 items-center relative z-10">
                   <div class="text-4xl">☕</div>
@@ -438,7 +443,7 @@
                 <div
                   class="absolute top-0 right-0 w-32 h-32 bg-orange-500/10 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-500">
                 </div>
-              </a>
+              </div>
 
               <div (click)="tabsIndex = 4"
                 class="cursor-pointer group relative p-6 bg-primary-100 dark:bg-primary-800 rounded-2xl hover:shadow-lg transition-all duration-200 overflow-clip">
@@ -471,7 +476,6 @@
               }
             </div>
 
-            <div class="mt-6 text-center text-sm text-primary-500 dark:text-primary-400">Made with ❤️ in BZH</div>
           </div>
         </p-tabpanel>
         <p-tabpanel [value]="1">
@@ -635,6 +639,248 @@
                 </div>
                 }
               </section>
+              <div
+                class="select-none flex items-center justify-between p-4 rounded-xl bg-linear-to-r from-blue-50 to-indigo-50 dark:from-primary-800 dark:to-primary-800 border border-blue-100 dark:border-primary-700 shadow-sm">
+                <div class="flex items-center gap-3 min-w-0 flex-1 pr-4">
+                  <i class="pi pi-info-circle text-blue-600 dark:text-blue-400 shrink-0"></i>
+                  <span class="text-sm text-primary-700 dark:text-primary-300 truncate">
+                    @if (settingsForm.pristine) {
+                    No changes to save
+                    } @else if (!settingsForm.valid) {
+                    Please fix validation errors
+                    } @else {
+                    You have unsaved changes
+                    }
+                  </span>
+                </div>
+
+                <div class="flex gap-2 shrink-0">
+                  <p-button [label]="settingsForm.pristine ? 'Saved' : 'Save'" icon="pi pi-check"
+                    (click)="updateSettings()" [disabled]="!settingsForm.valid || settingsForm.pristine" size="small" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </p-tabpanel>
+        <p-tabpanel [value]="5">
+          <div class="max-h-[60vh] overflow-y-auto">
+            <div class="select-none mx-auto py-4 space-y-4">
+              <section [formGroup]="settingsForm" class="notranslate" translate="no"
+                class="rounded-xl bg-white dark:bg-primary-800 shadow-sm border border-primary-200 dark:border-primary-700 overflow-clip">
+                <div class="p-4 border-b border-primary-200 dark:border-primary-700">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="flex items-center justify-center min-w-10 min-h-10 rounded-lg bg-sky-100 dark:bg-sky-900/30">
+                      <i class="pi pi-send text-sky-600 dark:text-sky-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <h2 class="text-base font-semibold text-primary-900 dark:text-primary-100">Telegram</h2>
+                      <p class="text-xs text-primary-500 dark:text-primary-400">
+                        Configure a Telegram bot for future message-based place creation.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-4 p-4">
+                  <div
+                    class="flex items-center justify-between py-3 px-4 rounded-lg bg-primary-50 dark:bg-black/50 border border-primary-100 dark:border-primary-700">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                      <i class="pi pi-power-off shrink-0" [class]="
+                          settingsForm.get('telegram_enabled')?.value
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-primary-500 dark:text-primary-400'
+                        "></i>
+                      <div class="min-w-0">
+                        <span class="font-medium text-sm text-primary-900 dark:text-primary-100 block">
+                          Enable Telegram
+                        </span>
+                        <p class="text-xs text-primary-500 dark:text-primary-400 hidden lg:block">
+                          Save bot connection details for the next automation step.
+                        </p>
+                      </div>
+                    </div>
+                    <p-toggleswitch formControlName="telegram_enabled" class="shrink-0 ml-4" />
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <p-floatlabel variant="in">
+                      <input id="telegram_bot_id" formControlName="telegram_bot_id" pInputText fluid pSize="small"
+                        placeholder="123456789" />
+                      <label for="telegram_bot_id">Telegram Bot ID (Optional)</label>
+                    </p-floatlabel>
+
+                    <p-floatlabel variant="in">
+                      <input id="telegram_chat_id" formControlName="telegram_chat_id" pInputText fluid pSize="small"
+                        placeholder="123456789 or -100..." />
+                      <label for="telegram_chat_id">Telegram Chat ID (Optional)</label>
+                    </p-floatlabel>
+
+                    <p-floatlabel variant="in" class="md:col-span-2">
+                      <input id="telegram_bot_token" type="password" formControlName="telegram_bot_token" pInputText
+                        fluid pSize="small" placeholder="123456789:AA..." />
+                      <label for="telegram_bot_token">Telegram Bot API Token</label>
+                    </p-floatlabel>
+                  </div>
+
+                  <div
+                    class="rounded-xl border border-sky-100 dark:border-sky-800 bg-sky-50 dark:bg-sky-900/20 p-4 text-sm text-primary-700 dark:text-primary-200">
+                    <div class="flex gap-3">
+                      <i class="pi pi-info-circle text-sky-600 dark:text-sky-400 mt-0.5"></i>
+                      <p>
+                        Create a bot with Telegram BotFather, then paste only the Bot API Token if you want.
+                        Bot ID and Chat ID are optional and will be filled automatically after a successful connection.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    class="rounded-xl border border-primary-200 dark:border-primary-700 bg-primary-50 dark:bg-black/40 p-4">
+                    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                      <div class="min-w-0">
+                        <h3 class="text-sm font-semibold text-primary-900 dark:text-primary-100">Connection Status</h3>
+                        <p class="mt-1 text-xs text-primary-500 dark:text-primary-400">
+                          @if (telegramStatus()?.connected) {
+                          Connected to chat {{ telegramStatus()?.chat_id }}
+                          } @else if (telegramStatus()?.configured) {
+                          Bot configured, waiting for Telegram binding
+                          } @else {
+                          Add and save your Telegram bot token first
+                          }
+                        </p>
+                      </div>
+
+                      <div class="flex flex-wrap gap-2">
+                        <p-button label="Refresh" icon="pi pi-refresh" size="small" severity="secondary"
+                          [disabled]="telegramLoading()" (click)="refreshTelegramStatus()" />
+                        <p-button label="Generate Code" icon="pi pi-key" size="small"
+                          [disabled]="telegramLoading() || !settingsForm.valid" (click)="createTelegramBindCode()" />
+                        <p-button label="Send Test" icon="pi pi-send" size="small" severity="success"
+                          [disabled]="telegramLoading() || !telegramStatus()?.connected"
+                          (click)="testTelegramConnection()" />
+                        <p-button label="Unbind" icon="pi pi-times" size="small" severity="danger" text
+                          [disabled]="telegramLoading() || !telegramStatus()?.connected"
+                          (click)="clearTelegramBinding()" />
+                      </div>
+                    </div>
+
+                    @if (telegramBindResponse()) {
+                    <div
+                      class="mt-4 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4">
+                      <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                        Binding Code</p>
+                      <div
+                        class="mt-2 w-fit rounded-xl bg-white dark:bg-black px-4 py-3 font-mono text-2xl font-bold tracking-widest text-primary-950 dark:text-white shadow-sm">
+                        {{ telegramBindResponse()?.bind_code }}
+                      </div>
+                      <p class="mt-3 text-sm text-primary-700 dark:text-primary-200">
+                        Send this exact code to
+                        @if (telegramBindResponse()?.bot_username) {
+                        <span class="font-semibold">@{{ telegramBindResponse()?.bot_username }}</span>
+                        } @else {
+                        your Telegram bot
+                        }
+                        within 15 minutes. After the bot replies, click Refresh.
+                      </p>
+                    </div>
+                    }
+
+                    @if (telegramStatus()?.bind_code && !telegramBindResponse()) {
+                    <div class="mt-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-4">
+                      <p class="text-sm text-primary-700 dark:text-primary-200">
+                        Active binding code:
+                        <span class="font-mono font-bold">{{ telegramStatus()?.bind_code }}</span>
+                      </p>
+                    </div>
+                    }
+                  </div>
+                </div>
+              </section>
+
+              <section [formGroup]="settingsForm" translate="no"
+                class="notranslate rounded-xl bg-white dark:bg-primary-800 shadow-sm border border-primary-200 dark:border-primary-700 overflow-clip">
+                <div class="p-4 border-b border-primary-200 dark:border-primary-700">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="flex items-center justify-center min-w-10 min-h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
+                      <i class="pi pi-bolt text-emerald-600 dark:text-emerald-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <h2 class="text-base font-semibold text-primary-900 dark:text-primary-100">AI Configuration</h2>
+                      <p class="text-xs text-primary-500 dark:text-primary-400">
+                        Configure the model that will parse Telegram messages in the next step.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-4 p-4">
+                  <div
+                    class="flex items-center justify-between py-3 px-4 rounded-lg bg-primary-50 dark:bg-black/50 border border-primary-100 dark:border-primary-700">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                      <i class="pi pi-power-off shrink-0" [class]="
+                          settingsForm.get('ai_enabled')?.value
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-primary-500 dark:text-primary-400'
+                        "></i>
+                      <div class="min-w-0">
+                        <span class="font-medium text-sm text-primary-900 dark:text-primary-100 block">
+                          Enable AI Parsing
+                        </span>
+                        <p class="text-xs text-primary-500 dark:text-primary-400 hidden lg:block">
+                          Use AI to turn Telegram text into structured place data.
+                        </p>
+                      </div>
+                    </div>
+                    <p-toggleswitch formControlName="ai_enabled" class="shrink-0 ml-4" />
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <p-floatlabel variant="in">
+                      <p-select id="ai_provider" [options]="aiProviders" optionValue="value" optionLabel="disp"
+                        formControlName="ai_provider" appendTo="body" styleClass="notranslate"
+                        panelStyleClass="notranslate" pSize="small" fluid
+                        (onChange)="updateAiProvider($event.value)" />
+                      <label for="ai_provider">AI Provider</label>
+                    </p-floatlabel>
+
+                    <p-floatlabel variant="in">
+                      <p-select id="ai_model" [options]="aiModelOptions()" optionValue="value" optionLabel="disp"
+                        formControlName="ai_model" appendTo="body" styleClass="notranslate"
+                        panelStyleClass="notranslate" pSize="small" fluid />
+                      <label for="ai_model">Model</label>
+                    </p-floatlabel>
+
+                    <p-floatlabel variant="in" class="md:col-span-2">
+                      <input id="ai_base_url" formControlName="ai_base_url" pInputText fluid pSize="small"
+                        placeholder="https://api.openai.com/v1" />
+                      <label for="ai_base_url">API Base URL</label>
+                    </p-floatlabel>
+
+                    <p-floatlabel variant="in" class="md:col-span-2">
+                      <input id="ai_api_key" type="password" formControlName="ai_api_key" pInputText fluid
+                        pSize="small" placeholder="sk-..." />
+                      <label for="ai_api_key">API Key</label>
+                    </p-floatlabel>
+                  </div>
+
+                  <div
+                    class="rounded-xl border border-emerald-100 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm text-primary-700 dark:text-primary-200">
+                    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                      <div class="flex gap-3">
+                        <i class="pi pi-info-circle text-emerald-600 dark:text-emerald-400 mt-0.5"></i>
+                        <p>
+                          Select a common provider/model, save or test the connection, then the next step can use this
+                          configuration to parse Telegram messages.
+                        </p>
+                      </div>
+                      <p-button label="Test AI" icon="pi pi-bolt" size="small" severity="success"
+                        [disabled]="aiLoading() || !settingsForm.valid" (click)="testAiConnection()" />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
               <div
                 class="select-none flex items-center justify-between p-4 rounded-xl bg-linear-to-r from-blue-50 to-indigo-50 dark:from-primary-800 dark:to-primary-800 border border-blue-100 dark:border-primary-700 shadow-sm">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-4">
@@ -1282,7 +1528,7 @@
                       <p class="text-xs text-primary-400 dark:text-primary-500">New version available !</p>
                     </div>
                   </div>
-                  <p-button icon="pi pi-github" label="Open" size="small" (click)="toGithub()" text />
+                  <p-button icon="pi pi-github" label="Update" size="small" text />
                   } @else {
                   <div class="flex items-center gap-3 min-w-0 flex-1">
                     <i class="pi pi-sync shrink-0 text-emerald-500"></i>

@@ -32,7 +32,7 @@ html {
   overscroll-behavior: none;
 }
 
-// Leaflet override et custom classes
+// Map custom classes
 .class-tooltip {
   border-radius: 8px;
   text-align: center;
@@ -60,7 +60,7 @@ html {
   transition: transform 0.2s ease;
 }
 
-.leaflet-contextmenu {
+.map-contextmenu {
   display: none;
   box-shadow: 0 10px 20px rgba(#404040, 0.15);
   -webkit-border-radius: 4px;
@@ -75,7 +75,7 @@ html {
   font-size: 15px;
 }
 
-.leaflet-contextmenu a.leaflet-contextmenu-item {
+.map-contextmenu a.map-contextmenu-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -92,19 +92,19 @@ html {
   outline: none;
 }
 
-.leaflet-contextmenu a.leaflet-contextmenu-item.over {
+.map-contextmenu a.map-contextmenu-item.over {
   background-color: #f1f3f7;
   border-top: 1px solid #f0f0f0;
   border-bottom: 1px solid #f0f0f0;
 }
 
-.leaflet-contextmenu-icon {
+.map-contextmenu-icon {
   display: flex;
   align-items: center;
   width: 24px;
 }
 
-.leaflet-overlay-pane svg {
+.gm-style svg {
   will-change: transform;
   transform: translateZ(0);
 }
@@ -114,14 +114,13 @@ html {
   stroke-dasharray: 3 20;
 }
 
-.leaflet-tripday-pane-highlighting
-  .leaflet-marker-pane
-  .leaflet-marker-icon:not(.active-trip-place):not(.active-trip-marker) {
+.map-tripday-pane-highlighting .marker-anchor:not(.active-trip-place):not(.active-trip-marker),
+.map-tripday-pane-highlighting .bg-black.rounded-lg:not(.active-trip-marker) {
   opacity: 0.55 !important;
 }
 
-.leaflet-tripday-pane-highlighting .leaflet-marker-pane .active-trip-place,
-.leaflet-tripday-pane-highlighting .leaflet-marker-pane .active-trip-marker {
+.map-tripday-pane-highlighting .active-trip-place,
+.map-tripday-pane-highlighting .active-trip-marker {
   opacity: 1 !important;
   z-index: 1001 !important;
 }

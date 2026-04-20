@@ -1,6 +1,10 @@
 <p align="center"><img width="120" src="./src/public/favicon.png"></p>
 <h2 align="center">TRIP</h2>
 
+<p align="center">
+  Custom fork with Google Maps, Telegram bot capture, and AI-assisted place creation.
+</p>
+
 <div align="center">
 
 [![Sponsor](https://img.shields.io/badge/sponsor-30363D?style=for-the-badge&logo=GitHub-Sponsors)](https://ko-fi.com/itskovacs)
@@ -19,7 +23,9 @@
 ## 📝 Table of Contents
 
 - 📦 [About](#about)
+- 🧩 [Fork Notes](#fork-notes)
 - 🌱 [Getting Started](#getting_started)
+- 🔐 [Security Notes](#security-notes)
 - 📸 [Demo](#demo)
 - 📜 [License](#license)
 
@@ -27,14 +33,36 @@
 
 TRIP (*Tourism and Recreational Interest Points*) is a self-hostable **minimalist Map tracker** and **Trip planner** to visualize your points of interest (POI) and organize your next adventure details.
 
+This repository is a custom fork of [itskovacs/trip](https://github.com/itskovacs/trip).
+
 **Core Features:**
 - Map and manage POIs on interactive maps
 - Plan multi-day trips with detailed itineraries
 - Collaborate and share with travel companions
+- Use Google Maps as the map provider
+- Connect Telegram to capture places from chat messages
+- Use an OpenAI-compatible AI provider to parse Telegram messages into structured place records
 
 No telemetry. No tracking. No ads. Free, forever.
 
 See the [📸 demo](#demo) to explore TRIP in action.
+
+<br>
+
+## 🧩 Fork Notes <a name = "fork-notes"></a>
+
+This project is based on [TRIP](https://github.com/itskovacs/trip), originally created by Kovacs and licensed under the MIT License.
+
+Custom changes in this fork include:
+
+- Google Maps integration replacing the previous Leaflet map implementation
+- Preview map mode with muted map styling and highlighted saved places
+- Simplified place creation fields focused on visit date/time and activities
+- Telegram bot binding and message webhook handling
+- AI provider configuration and connection testing
+- Telegram-to-AI-to-place creation workflow
+
+Original copyright and license notices are preserved in `LICENSE` and `license.txt`.
 
 <br>
 
@@ -73,6 +101,21 @@ Refer to the [configuration documentation](https://itskovacs.github.io/trip/docs
 
 <br>
 
+## 🔐 Security Notes <a name = "security-notes"></a>
+
+Do not commit runtime data or secrets. The following files and folders should stay local:
+
+- `storage/`
+- `*.sqlite`, `*.db`
+- `.env`, `.env.*`
+- Google Maps API keys
+- Telegram bot tokens
+- AI provider API keys
+
+The repository includes `.gitignore` and `.dockerignore` rules to reduce the risk of accidentally committing or packaging local secrets.
+
+<br>
+
 ## 📸 Demo <a name = "demo"></a>
 
 A demo is available at [itskovacs-trip.netlify.app](https://itskovacs-trip.netlify.app/).
@@ -93,6 +136,8 @@ A demo is available at [itskovacs-trip.netlify.app](https://itskovacs-trip.netli
 ~~TRIP is licensed under the **CC-BY-NC-4.0**. You may use, modify, and share freely with attribution, but **commercial use is strictly prohibited**.~~
 
 In the spirit of free and open-source software, TRIP is now licensed under the MIT License to make it easier to use, modify, and share.
+
+This fork keeps the original MIT license notice. Custom modifications are also intended to be distributed under the MIT License unless stated otherwise.
 
 <br>
 
