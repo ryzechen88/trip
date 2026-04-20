@@ -97,23 +97,32 @@ Deployment is designed to be simple using Docker.
 
 ### Option 1: Docker Compose (Recommended)
 
-Use the `docker-compose.yml` file provided in this repository. No changes are required, though you may customize it to suit your needs.
-
-Run the container:
+Clone this repository, then build and run the custom fork locally with Docker Compose.
 
 ```bash
-docker-compose up -d
+git clone https://github.com/ryzechen88/trip.git
+cd trip
+mkdir -p storage
+docker compose up --build -d
 ```
+
+This builds the image from the code in this repository, so the running container uses **this custom fork**, not the upstream TRIP image.
 
 ### Option 2: Docker Run
 
 ```bash
-# Ensure you have the latest image
-docker pull ghcr.io/itskovacs/trip:1
+git clone https://github.com/ryzechen88/trip.git
+cd trip
+mkdir -p storage
 
-# Run the container
-docker run -d -p 8080:8000 -v ./storage:/app/storage ghcr.io/itskovacs/trip:1
+# Build the image from this repository
+docker build -t ryzechen88/trip:local .
+
+# Run the custom fork
+docker run -d --name trip -p 8080:8000 -v "$(pwd)/storage:/app/storage" ryzechen88/trip:local
 ```
+
+If you later publish your own image to GitHub Container Registry or Docker Hub, the installation steps can be simplified to `docker pull` + `docker run`. For now, local build is the correct way to guarantee that users install **your version**.
 
 ### Configuration
 
